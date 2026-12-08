@@ -3,6 +3,8 @@ package router
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 )
 
@@ -20,7 +22,7 @@ func Ask(msg, msgType, model, url, apiKey string) (string, error) {
 		MaxTokens:         2048,
 		ReasoningEffort:   "none",
 		Seed:              42,
-		Stream:            true,
+		Stream:            false,
 		ParallelToolCalls: true,
 	}
 
@@ -39,13 +41,21 @@ func Ask(msg, msgType, model, url, apiKey string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
+	if resp.StatusCode != http.StatusOK {
+		return "", errors.New(fmt.Sprintf("[ERROR] StatusCode %d", resp.StatusCode))
+	}
+
 	defer resp.Body.Close()
 
 	if err := json.NewDecoder(resp.Body).Decode(&output); err != nil {
 		return "", err
 	}
 
-	return output.Output.Content[0].Text, nil
+	if len(output.Choices) == 0 {
+		return "", errors.New("empty response")
+	}
+	return output.Choices[0].Message.Content, nil
 }
 
 func setHeader(req *http.Request, apiKey string) {

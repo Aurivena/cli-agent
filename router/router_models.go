@@ -29,9 +29,9 @@ type ChatRequest struct {
 }
 
 type ChatResponse struct {
-	Output RequestOutput `json:"output"`
-}
-
-type RequestOutput struct {
-	Content []Content `json:"content"`
+	Choices []struct {
+		Message struct {
+			Content string `json:"content"`
+		} `json:"message"`
+	} `json:"choices"`
 }
