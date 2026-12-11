@@ -16,12 +16,18 @@ func main() {
 		log.Error(err)
 		return
 	}
-
 	log.Info("load env is successfuly")
+
+	loadcfg, err := bootstrap.Loadecfg()
+	if err != nil {
+		log.Error(err)
+		return
+	}
+	log.Info("load config is successfuly")
 
 	reader := bufio.NewReader(os.Stdin)
 	for {
-		fmt.Println("Write your request >_>?")
+		fmt.Println(loadcfg.FirstMesage)
 		fmt.Print("Query: ")
 		query, err := reader.ReadString('\n')
 		if err != nil {

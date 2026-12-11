@@ -2,11 +2,14 @@ module cli-agent
 
 go 1.27.4
 
-require github.com/joho/godotenv v1.5.1
+require (
+	charm.land/log/v2 v2.0.1
+	github.com/joho/godotenv v1.5.1
+	go.yaml.in/yaml/v3 v3.0.6
+)
 
 require (
 	charm.land/lipgloss/v2 v2.0.5 // indirect
-	charm.land/log/v2 v2.0.1 // indirect
 	github.com/charmbracelet/colorprofile v0.4.3 // indirect
 	github.com/charmbracelet/ultraviolet v0.0.0-20251205161215-1948445e3318 // indirect
 	github.com/charmbracelet/x/ansi v0.11.7 // indirect

@@ -1,0 +1,34 @@
+package bootstrap
+
+import (
+	"os"
+
+	"go.yaml.in/yaml/v3"
+)
+
+type Config struct {
+	FirstMesage string `yaml:"first_message"`
+}
+
+const (
+	pathConfig = "config.yaml"
+)
+
+func Loadecfg() (*Config, error) {
+	path, err := findeFile(pathConfig)
+	if err != nil {
+		return nil, err
+	}
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+
+	var cfg Config
+	if err := yaml.Unmarshal(data, &cfg); err != nil {
+		return nil, err
+	}
+
+	return &cfg, nil
+}
