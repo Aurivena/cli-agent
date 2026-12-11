@@ -28,7 +28,7 @@ func main() {
 	reader := bufio.NewReader(os.Stdin)
 	for {
 		fmt.Println(loadcfg.FirstMesage)
-		fmt.Print("Query: ")
+		fmt.Print("Request: ")
 		query, err := reader.ReadString('\n')
 		if err != nil {
 			log.Error("Error while processing the request!!!")
@@ -38,7 +38,7 @@ func main() {
 		out, err := router.Ask(query, "text", loadenv.ModelAI, loadenv.BaseURL, loadenv.ApiKey)
 		if err != nil {
 			log.Error(err.Error())
-			return
+			continue
 		}
 		log.Info(out)
 	}
