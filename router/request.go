@@ -43,7 +43,8 @@ func Ask(msg, msgType, model, url, apiKey string) (string, error) {
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return "", errors.New(fmt.Sprintf("[ERROR] StatusCode %d", resp.StatusCode))
+		errS := fmt.Sprintf("[ERROR] StatusCode %d", resp.StatusCode)
+		return "", errors.New(errS)
 	}
 
 	defer resp.Body.Close()

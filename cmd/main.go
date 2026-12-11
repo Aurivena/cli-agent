@@ -6,28 +6,34 @@ import (
 	"cli-agent/router"
 	"fmt"
 	"os"
+
+	"charm.land/log/v2"
 )
 
 func main() {
 	loadenv, err := bootstrap.Loadenv()
 	if err != nil {
-		fmt.Println(err)
+		log.Error(err)
 		return
 	}
+
+	log.Info("load env is successfuly")
+
 	reader := bufio.NewReader(os.Stdin)
 	for {
-		fmt.Println("Введите свой запрос *_*")
-		fmt.Print("Запрос: ")
+		fmt.Println("Write your request >_>?")
+		fmt.Print("Query: ")
 		query, err := reader.ReadString('\n')
 		if err != nil {
-			fmt.Println("Проблема при обработке запроса!!!")
+			log.Error("Error while processing the request!!!")
 			continue
 		}
+		log.Info("send user request")
 		out, err := router.Ask(query, "text", loadenv.ModelAI, loadenv.BaseURL, loadenv.ApiKey)
 		if err != nil {
-			fmt.Println(err)
+			log.Error(err.Error())
 			return
 		}
-		fmt.Println(out)
+		log.Info(out)
 	}
 }
