@@ -2,7 +2,7 @@ package router
 
 import (
 	"bytes"
-	"cli-agent/internal/brain/memory"
+	"cli-agent/internal/brain"
 	"cli-agent/internal/tool"
 	"encoding/json"
 	"errors"
@@ -11,7 +11,7 @@ import (
 )
 
 type Router struct {
-	HistoryChat memory.History
+	HistoryChat brain.History
 	ApiKey      string
 	Url         string
 	Model       string
@@ -19,32 +19,16 @@ type Router struct {
 
 func NewRouter(maxLen int, apiKey, url, model string) *Router {
 	return &Router{
-		HistoryChat: *memory.NewMemory(maxLen),
+		HistoryChat: *brain.NewHistory(maxLen),
 		ApiKey:      apiKey,
 		Url:         url,
 		Model:       model}
 }
 
-func (r *Router) Ask(msg, msgType string) (string, error) {
-	historyChat := r.HistoryChat.Get()
-
-	msgReq := tool.Content{
-		Type: tool.ContentTypeText,
-		Text: msg,
-	}
-
+func (r *Router) Ask(msg, msgType, bio string) (string, error) {
 	rq := ChatRequest{
-		Model: r.Model,
-		Messages: []tool.Message{
-			{
-				Role:    tool.RoleUser,
-				Content: historyChat,
-			},
-			{
-				Role:    tool.RoleUser,
-				Content: []tool.Content{msgReq},
-			},
-		},
+		Model:             r.Model,
+		Messages:          messages(bio, msg, r.HistoryChat.Get()),
 		Temperature:       1,
 		TopP:              0.8,
 		MaxTokens:         2048,
@@ -64,7 +48,14 @@ func (r *Router) Ask(msg, msgType string) (string, error) {
 		return "", err
 	}
 
-	return output.Choices[0].Message.Content, nil
+	content := output.Choices[0].Message.Content
+
+	r.HistoryChat.Append(tool.Content{
+		Type: tool.ContentTypeText,
+		Text: content,
+	})
+
+	return content, nil
 }
 
 func (r *Router) send(payload []byte) (*ChatResponse, error) {

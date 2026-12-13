@@ -38,7 +38,7 @@ func main() {
 			continue
 		}
 		log.Info("send user request")
-		out, err := r.Ask(query, "text")
+		out, err := r.Ask(query, "text", loadcfg.BIO)
 		if err != nil {
 			log.Error(err.Error())
 			continue

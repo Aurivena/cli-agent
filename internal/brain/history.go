@@ -1,4 +1,4 @@
-package memory
+package brain
 
 import (
 	"cli-agent/internal/tool"
@@ -11,7 +11,7 @@ type History struct {
 	mutex   sync.Mutex
 }
 
-func NewMemory(maxLen int) *History {
+func NewHistory(maxLen int) *History {
 	return &History{
 		history: []tool.Content{},
 		maxLen:  maxLen,

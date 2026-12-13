@@ -8,6 +8,7 @@ import (
 
 type Config struct {
 	FirstMesage string `yaml:"first_message"`
+	BIO         string `yaml:"bio"`
 }
 
 const (
