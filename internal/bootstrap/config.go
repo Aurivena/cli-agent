@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"errors"
 	"os"
 
 	"go.yaml.in/yaml/v3"
@@ -29,6 +30,10 @@ func Loadecfg() (*Config, error) {
 	var cfg Config
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
 		return nil, err
+	}
+
+	if len(cfg.BIO) > 400 {
+		return nil, errors.New("len bio exceeds 400 tokens")
 	}
 
 	return &cfg, nil

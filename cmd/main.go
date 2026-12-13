@@ -11,22 +11,14 @@ import (
 )
 
 func main() {
-	loadenv, err := bootstrap.Loadenv()
-	if err != nil {
-		log.Error(err)
-		return
-	}
-	log.Info("load env is successfuly")
+	loadenv, loadcfg := load()
 
-	loadcfg, err := bootstrap.Loadecfg()
-	if err != nil {
-		log.Error(err)
+	if loadenv == nil || loadcfg == nil {
 		return
 	}
-	log.Info("load config is successfuly")
 
 	r := router.NewRouter(5, loadenv.ApiKey, loadenv.BaseURL, loadenv.ModelAI)
-	log.Info("load network is successfuly")
+	log.Info("load router is successfuly")
 
 	reader := bufio.NewReader(os.Stdin)
 	for {
@@ -45,4 +37,22 @@ func main() {
 		}
 		log.Info(out)
 	}
+}
+
+func load() (*bootstrap.Env, *bootstrap.Config) {
+	loadenv, err := bootstrap.Loadenv()
+	if err != nil {
+		log.Error(err)
+		return nil, nil
+	}
+	log.Info("load env is successfuly")
+
+	loadcfg, err := bootstrap.Loadecfg()
+	if err != nil {
+		log.Error(err)
+		return nil, nil
+	}
+	log.Info("load config is successfuly")
+
+	return loadenv, loadcfg
 }
