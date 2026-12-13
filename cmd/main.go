@@ -3,7 +3,7 @@ package main
 import (
 	"bufio"
 	"cli-agent/internal/bootstrap"
-	"cli-agent/router"
+	"cli-agent/internal/router"
 	"fmt"
 	"os"
 
@@ -25,6 +25,9 @@ func main() {
 	}
 	log.Info("load config is successfuly")
 
+	r := router.NewRouter(5, loadenv.ApiKey, loadenv.BaseURL, loadenv.ModelAI)
+	log.Info("load network is successfuly")
+
 	reader := bufio.NewReader(os.Stdin)
 	for {
 		fmt.Println(loadcfg.FirstMesage)
@@ -35,7 +38,7 @@ func main() {
 			continue
 		}
 		log.Info("send user request")
-		out, err := router.Ask(query, "text", loadenv.ModelAI, loadenv.BaseURL, loadenv.ApiKey)
+		out, err := r.Ask(query, "text")
 		if err != nil {
 			log.Error(err.Error())
 			continue
