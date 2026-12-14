@@ -3,7 +3,6 @@ package router
 import (
 	"bytes"
 	"cli-agent/internal/brain"
-	"cli-agent/internal/tool"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -50,12 +49,14 @@ func (r *Router) Ask(msg, msgType, bio string) (string, error) {
 
 	content := output.Choices[0].Message.Content
 
-	r.HistoryChat.Append(tool.Content{
-		Type: tool.ContentTypeText,
-		Text: content,
-	})
+	r.histotyAppend(msg, content)
 
 	return content, nil
+}
+
+func (r *Router) histotyAppend(msgUser, content string) {
+	merge := fmt.Sprintf("Запрос пользователя - %s\nПредыдущее сообщение - %s", msgUser, content)
+	r.HistoryChat.Append(merge)
 }
 
 func (r *Router) send(payload []byte) (*ChatResponse, error) {

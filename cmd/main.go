@@ -17,7 +17,7 @@ func main() {
 		return
 	}
 
-	r := router.NewRouter(5, loadenv.ApiKey, loadenv.BaseURL, loadenv.ModelAI)
+	r := router.NewRouter(loadcfg.MaxLenContext, loadenv.ApiKey, loadenv.BaseURL, loadenv.ModelAI)
 	log.Info("load router is successfuly")
 
 	reader := bufio.NewReader(os.Stdin)

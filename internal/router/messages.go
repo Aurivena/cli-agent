@@ -1,28 +1,35 @@
 package router
 
-import "cli-agent/internal/tool"
+import (
+	"cli-agent/internal/tool"
+)
 
-func messages(bioRq, msgRq string, historyChat []tool.Content) []tool.Message {
+func messages(bioRq, msgRq, context string) []tool.Message {
 	var output []tool.Message
 
-	output = append(output, setMessage(bioRq))
+	output = append(output, tool.Message{
+		Role:    tool.RoleSystem,
+		Content: setContent(bioRq),
+	})
+
+	output = append(output, tool.Message{
+		Role:    tool.RoleAssistant,
+		Content: setContent(context),
+	})
+
 	output = append(output, tool.Message{
 		Role:    tool.RoleUser,
-		Content: historyChat,
+		Content: setContent(msgRq),
 	})
-	output = append(output, setMessage(msgRq))
 
 	return output
 }
 
-func setMessage(text string) tool.Message {
-	return tool.Message{
-		Role: tool.RoleUser,
-		Content: []tool.Content{
-			{
-				Type: tool.ContentTypeText,
-				Text: text,
-			},
+func setContent(msg string) []tool.Content {
+	return []tool.Content{
+		{
+			Type: tool.ContentTypeText,
+			Text: msg,
 		},
 	}
 }
