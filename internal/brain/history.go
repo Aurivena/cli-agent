@@ -35,5 +35,5 @@ func (m *History) Append(message string) {
 func (m *History) Get() string {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
-	return m.context.String()
+	return strings.Clone(m.context.String())
 }

@@ -9,7 +9,7 @@ import (
 type Env struct {
 	ApiKey  string `env:"API_KEY"`
 	ModelAI string `env:"MODEL_AI"`
-	BaseURL string `env:"BASE_URL"`
+	URL     string `env:"URL"`
 }
 
 const (
@@ -29,6 +29,6 @@ func Loadenv() (*Env, error) {
 	return &Env{
 		ApiKey:  os.Getenv("API_KEY"),
 		ModelAI: os.Getenv("MODEL_AI"),
-		BaseURL: os.Getenv("BASE_URL"),
+		URL:     os.Getenv("BASE_URL"),
 	}, nil
 }

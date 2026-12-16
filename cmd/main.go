@@ -17,12 +17,12 @@ func main() {
 		return
 	}
 
-	r := router.NewRouter(loadcfg.MaxLenContext, loadenv.ApiKey, loadenv.BaseURL, loadenv.ModelAI)
+	r := router.NewRouter(loadcfg, loadenv)
 	log.Info("load router is successfuly")
 
 	reader := bufio.NewReader(os.Stdin)
 	for {
-		fmt.Println(loadcfg.FirstMesage)
+		fmt.Println(loadcfg.ConfigYaml.FirstMesage)
 		fmt.Print("Request: ")
 		query, err := reader.ReadString('\n')
 		if err != nil {
@@ -30,7 +30,7 @@ func main() {
 			continue
 		}
 		log.Info("send user request")
-		out, err := r.Ask(query, "text", loadcfg.BIO)
+		out, err := r.Ask(query, "text", loadcfg.ConfigYaml.BIO)
 		if err != nil {
 			log.Error(err.Error())
 			continue
@@ -47,7 +47,7 @@ func load() (*bootstrap.Env, *bootstrap.Config) {
 	}
 	log.Info("load env is successfuly")
 
-	loadcfg, err := bootstrap.Loadecfg()
+	loadcfg, err := bootstrap.Loadcfg()
 	if err != nil {
 		log.Error(err)
 		return nil, nil

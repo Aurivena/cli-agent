@@ -2,6 +2,7 @@ package router
 
 import (
 	"bytes"
+	"cli-agent/internal/bootstrap"
 	"cli-agent/internal/brain"
 	"encoding/json"
 	"errors"
@@ -11,23 +12,26 @@ import (
 
 type Router struct {
 	HistoryChat brain.History
+	Memory      brain.Memory
 	ApiKey      string
 	Url         string
 	Model       string
 }
 
-func NewRouter(maxLen int, apiKey, url, model string) *Router {
+func NewRouter(cfg *bootstrap.Config, env *bootstrap.Env) *Router {
 	return &Router{
-		HistoryChat: *brain.NewHistory(maxLen),
-		ApiKey:      apiKey,
-		Url:         url,
-		Model:       model}
+		HistoryChat: *brain.NewHistory(cfg.ConfigYaml.MaxLenContext),
+		Memory:      *brain.NewMemory(cfg.ConfigYaml.MaxLenMemoryInput, cfg.Sentences.Sentences),
+		ApiKey:      env.ApiKey,
+		Url:         env.URL,
+		Model:       env.ModelAI,
+	}
 }
 
 func (r *Router) Ask(msg, msgType, bio string) (string, error) {
 	rq := ChatRequest{
 		Model:             r.Model,
-		Messages:          messages(bio, msg, r.HistoryChat.Get()),
+		Messages:          messages(r.Memory.Get(), bio, msg, r.HistoryChat.Get()),
 		Temperature:       1,
 		TopP:              0.8,
 		MaxTokens:         2048,

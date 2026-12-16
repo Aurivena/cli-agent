@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 
@@ -8,34 +9,63 @@ import (
 )
 
 type Config struct {
-	FirstMesage   string `yaml:"first_message"`
-	BIO           string `yaml:"bio"`
-	MaxLenContext int    `yaml:"max_len_context"`
+	ConfigYaml ConfigYaml
+	Sentences  PackageMemory
+}
+
+type ConfigYaml struct {
+	FirstMesage       string `yaml:"first_message"`
+	BIO               string `yaml:"bio"`
+	MaxLenContext     int    `yaml:"max_len_context"`
+	MaxLenMemoryInput int    `yaml:"max_len_memory_input"`
+}
+
+type PackageMemory struct {
+	Sentences []string `json:"sentences"`
 }
 
 const (
-	pathConfig = "config.yaml"
+	pathConfig        = "config.yaml"
+	pathPackageMemory = "package_memory.json"
 )
 
-func Loadecfg() (*Config, error) {
-	path, err := findeFile(pathConfig)
+func Loadcfg() (*Config, error) {
+	cfgYaml, err := file[ConfigYaml](pathConfig, yaml.Unmarshal)
 	if err != nil {
 		return nil, err
 	}
 
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-
-	var cfg Config
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		return nil, err
-	}
-
-	if len(cfg.BIO) > 400 {
+	if len(cfgYaml.BIO) > 400 {
 		return nil, errors.New("len bio exceeds 400 tokens")
 	}
 
-	return &cfg, nil
+	cfgPackageMemory, err := file[PackageMemory](pathPackageMemory, json.Unmarshal)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Config{
+		ConfigYaml: cfgYaml,
+		Sentences:  cfgPackageMemory,
+	}, nil
+}
+
+func file[T any](path string, unmarshal func(data []byte, v any) error) (T, error) {
+	var output T
+
+	p, err := findeFile(path)
+	if err != nil {
+		return output, err
+	}
+
+	data, err := os.ReadFile(p)
+	if err != nil {
+		return output, err
+	}
+
+	if err := unmarshal(data, &output); err != nil {
+		return output, err
+	}
+
+	return output, nil
 }

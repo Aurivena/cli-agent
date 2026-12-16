@@ -4,8 +4,23 @@ import (
 	"cli-agent/internal/tool"
 )
 
-func messages(bioRq, msgRq, context string) []tool.Message {
+func messages(memory []string, bioRq, msgRq, context string) []tool.Message {
 	var output []tool.Message
+
+	var memoryToolContent []tool.Content
+
+	for _, val := range memory {
+		tc := tool.Content{
+			Type: tool.ContentTypeText,
+			Text: val,
+		}
+		memoryToolContent = append(memoryToolContent, tc)
+	}
+
+	output = append(output, tool.Message{
+		Role:    tool.RoleSystem,
+		Content: memoryToolContent,
+	})
 
 	output = append(output, tool.Message{
 		Role:    tool.RoleSystem,
