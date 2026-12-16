@@ -1,3 +1,4 @@
 .env
 config.yaml
 package_memory.json
+__debug_bin.exe
