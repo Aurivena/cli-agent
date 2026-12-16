@@ -22,7 +22,7 @@ func main() {
 
 	reader := bufio.NewReader(os.Stdin)
 	for {
-		fmt.Println(loadcfg.ConfigYaml.FirstMesage)
+		fmt.Println(loadcfg.ConfigYaml.FirstMessage)
 		fmt.Print("Request: ")
 		query, err := reader.ReadString('\n')
 		if err != nil {

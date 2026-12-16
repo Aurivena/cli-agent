@@ -53,12 +53,12 @@ func (r *Router) Ask(msg, msgType, bio string) (string, error) {
 
 	content := output.Choices[0].Message.Content
 
-	r.histotyAppend(msg, content)
+	r.historyAppend(msg, content)
 
 	return content, nil
 }
 
-func (r *Router) histotyAppend(msgUser, content string) {
+func (r *Router) historyAppend(msgUser, content string) {
 	merge := fmt.Sprintf("Запрос пользователя - %s\nПредыдущее сообщение - %s", msgUser, content)
 	r.HistoryChat.Append(merge)
 }

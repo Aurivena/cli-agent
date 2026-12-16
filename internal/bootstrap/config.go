@@ -14,7 +14,7 @@ type Config struct {
 }
 
 type ConfigYaml struct {
-	FirstMesage       string `yaml:"first_message"`
+	FirstMessage      string `yaml:"first_message"`
 	BIO               string `yaml:"bio"`
 	MaxLenContext     int    `yaml:"max_len_context"`
 	MaxLenMemoryInput int    `yaml:"max_len_memory_input"`
