@@ -14,10 +14,23 @@ type Config struct {
 }
 
 type ConfigYaml struct {
-	FirstMessage      string `yaml:"first_message"`
-	BIO               string `yaml:"bio"`
-	MaxLenContext     int    `yaml:"max_len_context"`
-	MaxLenMemoryInput int    `yaml:"max_len_memory_input"`
+	Setting Setting `yaml:"setting"`
+	AI      AI      `yaml:"ai"`
+}
+type Setting struct {
+	FirstMessage  string `yaml:"first_message"`
+	BIO           string `yaml:"bio"`
+	MaxLenContext int    `yaml:"max_len_context"`
+}
+
+type AI struct {
+	Temperature       int
+	TopP              float64
+	MaxTokens         int
+	ReasoningEffort   string
+	Seed              int
+	Stream            bool
+	ParallelToolCalls bool
 }
 
 type PackageMemory struct {
@@ -35,7 +48,7 @@ func Loadcfg() (*Config, error) {
 		return nil, err
 	}
 
-	if len(cfgYaml.BIO) > 400 {
+	if len(cfgYaml.Setting.BIO) > 400 {
 		return nil, errors.New("len bio exceeds 400 tokens")
 	}
 

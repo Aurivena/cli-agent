@@ -6,20 +6,19 @@ import (
 )
 
 type Memory struct {
-	mu                sync.Mutex
-	sentences         []string
-	MaxLenMemoryInput int
+	mutex     sync.Mutex
+	sentences []string
 }
 
-func NewMemory(maxLenMemoryInput int, sentences []string) *Memory {
+func NewMemory(sentences []string) *Memory {
 	return &Memory{
-		sentences:         sentences,
-		MaxLenMemoryInput: maxLenMemoryInput,
+		sentences: sentences,
+		mutex:     sync.Mutex{},
 	}
 }
 
 func (m *Memory) Get() []string {
-	m.mu.Lock()
-	defer m.mu.Unlock()
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
 	return slices.Clone(m.sentences)
 }

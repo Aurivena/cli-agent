@@ -16,15 +16,17 @@ type Router struct {
 	ApiKey      string
 	Url         string
 	Model       string
+	AI          bootstrap.AI
 }
 
 func NewRouter(cfg *bootstrap.Config, env *bootstrap.Env) *Router {
 	return &Router{
-		HistoryChat: *brain.NewHistory(cfg.ConfigYaml.MaxLenContext),
-		Memory:      *brain.NewMemory(cfg.ConfigYaml.MaxLenMemoryInput, cfg.Sentences.Sentences),
+		HistoryChat: *brain.NewHistory(cfg.ConfigYaml.Setting.MaxLenContext),
+		Memory:      *brain.NewMemory(cfg.Sentences.Sentences),
 		ApiKey:      env.ApiKey,
 		Url:         env.URL,
 		Model:       env.ModelAI,
+		AI:          cfg.ConfigYaml.AI,
 	}
 }
 
@@ -32,13 +34,13 @@ func (r *Router) Ask(msg, msgType, bio string) (string, error) {
 	rq := ChatRequest{
 		Model:             r.Model,
 		Messages:          messages(r.Memory.Get(), bio, msg, r.HistoryChat.Get()),
-		Temperature:       1,
-		TopP:              0.8,
-		MaxTokens:         2048,
-		ReasoningEffort:   "none",
-		Seed:              42,
-		Stream:            false,
-		ParallelToolCalls: true,
+		Temperature:       r.AI.Temperature,
+		TopP:              r.AI.TopP,
+		MaxTokens:         r.AI.MaxTokens,
+		ReasoningEffort:   r.AI.ReasoningEffort,
+		Seed:              r.AI.Seed,
+		Stream:            r.AI.Stream,
+		ParallelToolCalls: r.AI.ParallelToolCalls,
 	}
 
 	payload, err := json.Marshal(rq)

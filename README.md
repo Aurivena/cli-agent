@@ -1,6 +1,6 @@
 ### TODO
-1. History chat with agent
-2. Personalization
+1. History chat with agent - OK
+2. Personalization - OK
 3. Work with local file
 
 ### first start
@@ -14,10 +14,19 @@ BASE_URL=.....................................................................
 
 config.yaml
 ```.yaml
-first_message: Write your request >_>?
-bio: I am programmist.
-max_len_context: 32000
-max_len_memory_input: 50
+setting:
+  first_message: Write your request >_>?
+  bio: I am programmist.
+  max_len_context: 32000
+
+ai:
+  Temperature: 1
+  TopP: 0.8
+  MaxTokens: 2048
+  ReasoningEffort: none
+  Seed: 42
+  Stream: false
+  ParallelToolCalls: true
 ```
 
 package_memory.json

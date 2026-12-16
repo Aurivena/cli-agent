@@ -29,6 +29,6 @@ func Loadenv() (*Env, error) {
 	return &Env{
 		ApiKey:  os.Getenv("API_KEY"),
 		ModelAI: os.Getenv("MODEL_AI"),
-		URL:     os.Getenv("BASE_URL"),
+		URL:     os.Getenv("URL"),
 	}, nil
 }
