@@ -5,8 +5,11 @@ import (
 	"cli-agent/internal/bootstrap"
 	"cli-agent/internal/brain"
 	"cli-agent/internal/router"
+	"errors"
 	"fmt"
+	"io"
 	"os"
+	"strings"
 
 	"charm.land/log/v2"
 )
@@ -30,8 +33,18 @@ func main() {
 		fmt.Print("Request: ")
 		query, err := reader.ReadString('\n')
 		if err != nil {
-			log.Error("Error while processing the request!!!")
+			if errors.Is(err, io.EOF) {
+				return
+			}
+			log.Error(err)
 			continue
+		}
+		query = strings.TrimSpace(query)
+		if query == "" {
+			continue
+		}
+		if query == "exit" || query == "/quit" {
+			return
 		}
 		log.Info("send user request")
 		out, err := r.Ask(query, loadcfg.ConfigYaml.Setting.BIO)

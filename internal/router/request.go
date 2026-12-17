@@ -65,7 +65,7 @@ func (r *Router) historyAppend(assistantInput, userInput string) {
 	}
 
 	userOutput := tool.Message{
-		Role: tool.RoleAssistant,
+		Role: tool.RoleUser,
 		Content: []tool.Content{
 			{
 				Type: tool.ContentTypeText,

@@ -15,7 +15,7 @@ config.yaml
 setting:
   message_ai: Write your request >_>?
   bio: I am programmist.
-  max_len_context: 32000
+  max_len_messages_in_history: 10
 
 ai:
   model_ai: nvidia/nemotron-3-ultra-550b-a55b:free

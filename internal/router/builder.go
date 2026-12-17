@@ -18,21 +18,13 @@ func (r *Router) buildRequest() ChatRequest {
 
 func buildMessages(bio, msg string, memory []tool.Content, chat []tool.Message) []tool.Message {
 	var output []tool.Message
-	//memory
+
+	systemContent := append(memory, tool.Content{Type: tool.ContentTypeText, Text: bio})
+
+	//system
 	output = append(output, tool.Message{
 		Role:    tool.RoleSystem,
-		Content: memory,
-	})
-
-	//bio
-	output = append(output, tool.Message{
-		Role: tool.RoleSystem,
-		Content: []tool.Content{
-			tool.Content{
-				Type: tool.ContentTypeText,
-				Text: bio,
-			},
-		},
+		Content: systemContent,
 	})
 
 	//chat
@@ -42,7 +34,7 @@ func buildMessages(bio, msg string, memory []tool.Content, chat []tool.Message) 
 	output = append(output, tool.Message{
 		Role: tool.RoleUser,
 		Content: []tool.Content{
-			tool.Content{
+			{
 				Type: tool.ContentTypeText,
 				Text: msg,
 			},
