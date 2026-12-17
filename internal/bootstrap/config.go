@@ -18,19 +18,21 @@ type ConfigYaml struct {
 	AI      AI      `yaml:"ai"`
 }
 type Setting struct {
-	FirstMessage  string `yaml:"first_message"`
+	MessageAI     string `yaml:"message_ai"`
 	BIO           string `yaml:"bio"`
 	MaxLenContext int    `yaml:"max_len_context"`
 }
 
 type AI struct {
-	Temperature       int
-	TopP              float64
-	MaxTokens         int
-	ReasoningEffort   string
-	Seed              int
-	Stream            bool
-	ParallelToolCalls bool
+	ModelAI           string  `yaml:"model_ai"`
+	URL               string  `yaml:"url"`
+	Temperature       int     `yaml:"temperature"`
+	TopP              float64 `yaml:"topP"`
+	MaxTokens         int     `yaml:"maxTokens"`
+	ReasoningEffort   string  `yaml:"reasoning_effort"`
+	Seed              int     `yaml:"seed"`
+	Stream            bool    `yaml:"stream"`
+	ParallelToolCalls bool    `yaml:"parallel_tool_calls"`
 }
 
 type PackageMemory struct {

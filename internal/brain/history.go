@@ -1,39 +1,35 @@
 package brain
 
 import (
-	"strings"
+	"cli-agent/internal/tool"
+	"slices"
 	"sync"
 )
 
 type History struct {
-	context       strings.Builder
+	context       []tool.Message
 	maxLenContext int
-	mutex         sync.Mutex
 }
 
 func NewHistory(maxLenContext int) *History {
 	return &History{
-		context:       strings.Builder{},
+		context:       []tool.Message{},
 		maxLenContext: maxLenContext,
-		mutex:         sync.Mutex{},
 	}
 }
 
-func (m *History) Append(message string) {
-	m.mutex.Lock()
-	defer m.mutex.Unlock()
+func (h *History) Append(assistant, user tool.Message) {
+	mu := sync.Mutex{}
+	mu.Lock()
+	defer mu.Unlock()
 
-	m.context.WriteString(message)
-
-	if m.context.Len() > m.maxLenContext {
-		rest := m.context.String()[len(message):]
-		m.context.Reset()
-		m.context.WriteString(rest)
-	}
+	h.context = append(h.context, assistant)
+	h.context = append(h.context, user)
 }
 
-func (m *History) Get() string {
-	m.mutex.Lock()
-	defer m.mutex.Unlock()
-	return strings.Clone(m.context.String())
+func (h *History) Get() []tool.Message {
+	mu := sync.Mutex{}
+	mu.Lock()
+	defer mu.Unlock()
+	return slices.Clone(h.context)
 }

@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"cli-agent/internal/bootstrap"
+	"cli-agent/internal/brain"
 	"cli-agent/internal/router"
 	"fmt"
 	"os"
@@ -17,12 +18,15 @@ func main() {
 		return
 	}
 
-	r := router.NewRouter(loadcfg, loadenv)
+	historyChat := brain.NewHistory(loadcfg.ConfigYaml.Setting.MaxLenContext)
+	memory := brain.NewMemory(loadcfg.Sentences.Sentences)
+
+	r := router.NewRouter(historyChat, memory, loadcfg.ConfigYaml.AI, loadenv.ApiKey)
 	log.Info("load router is successfuly")
 
 	reader := bufio.NewReader(os.Stdin)
 	for {
-		fmt.Println(loadcfg.ConfigYaml.Setting.FirstMessage)
+		fmt.Println(loadcfg.ConfigYaml.Setting.MessageAI)
 		fmt.Print("Request: ")
 		query, err := reader.ReadString('\n')
 		if err != nil {
@@ -30,7 +34,7 @@ func main() {
 			continue
 		}
 		log.Info("send user request")
-		out, err := r.Ask(query, "text", loadcfg.ConfigYaml.Setting.BIO)
+		out, err := r.Ask(query, loadcfg.ConfigYaml.Setting.BIO)
 		if err != nil {
 			log.Error(err.Error())
 			continue

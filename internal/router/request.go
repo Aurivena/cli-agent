@@ -4,87 +4,104 @@ import (
 	"bytes"
 	"cli-agent/internal/bootstrap"
 	"cli-agent/internal/brain"
+	"cli-agent/internal/tool"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
+	"time"
 )
 
 type Router struct {
-	HistoryChat brain.History
-	Memory      brain.Memory
-	ApiKey      string
-	Url         string
-	Model       string
-	AI          bootstrap.AI
+	historyChat *brain.History
+	memory      *brain.Memory
+	ai          bootstrap.AI
+	apiKey      string
+	client      *http.Client
 }
 
-func NewRouter(cfg *bootstrap.Config, env *bootstrap.Env) *Router {
+func NewRouter(historyChat *brain.History, memory *brain.Memory, ai bootstrap.AI, apiKey string) *Router {
 	return &Router{
-		HistoryChat: *brain.NewHistory(cfg.ConfigYaml.Setting.MaxLenContext),
-		Memory:      *brain.NewMemory(cfg.Sentences.Sentences),
-		ApiKey:      env.ApiKey,
-		Url:         env.URL,
-		Model:       env.ModelAI,
-		AI:          cfg.ConfigYaml.AI,
+		historyChat: historyChat,
+		memory:      memory,
+		ai:          ai,
+		apiKey:      apiKey,
+		client: &http.Client{
+			Timeout: 60 * time.Second,
+		},
 	}
 }
 
-func (r *Router) Ask(msg, msgType, bio string) (string, error) {
-	rq := ChatRequest{
-		Model:             r.Model,
-		Messages:          messages(r.Memory.Get(), bio, msg, r.HistoryChat.Get()),
-		Temperature:       r.AI.Temperature,
-		TopP:              r.AI.TopP,
-		MaxTokens:         r.AI.MaxTokens,
-		ReasoningEffort:   r.AI.ReasoningEffort,
-		Seed:              r.AI.Seed,
-		Stream:            r.AI.Stream,
-		ParallelToolCalls: r.AI.ParallelToolCalls,
-	}
-
+func (r *Router) Ask(msg, bio string) (string, error) {
+	rq := r.buildRequest()
+	rq.Messages = buildMessages(bio, msg, r.memory.Get(), r.historyChat.Get())
 	payload, err := json.Marshal(rq)
 	if err != nil {
 		return "", err
 	}
 
-	output, err := r.send(payload)
+	output, err := r.send(context.Background(), payload)
 	if err != nil {
 		return "", err
 	}
 
 	content := output.Choices[0].Message.Content
 
-	r.historyAppend(msg, content)
-
+	r.historyAppend(content, msg)
 	return content, nil
 }
 
-func (r *Router) historyAppend(msgUser, content string) {
-	merge := fmt.Sprintf("Запрос пользователя - %s\nПредыдущее сообщение - %s", msgUser, content)
-	r.HistoryChat.Append(merge)
+func (r *Router) historyAppend(assistantInput, userInput string) {
+	assistantOutput := tool.Message{
+		Role: tool.RoleAssistant,
+		Content: []tool.Content{
+			tool.Content{
+				Type: tool.ContentTypeText,
+				Text: assistantInput,
+			},
+		},
+	}
+
+	userOutput := tool.Message{
+		Role: tool.RoleAssistant,
+		Content: []tool.Content{
+			tool.Content{
+				Type: tool.ContentTypeText,
+				Text: userInput,
+			},
+		},
+	}
+
+	r.historyChat.Append(assistantOutput, userOutput)
 }
 
-func (r *Router) send(payload []byte) (*ChatResponse, error) {
+func (r *Router) send(ctx context.Context, payload []byte) (*ChatResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+
 	var output ChatResponse
 
-	req, err := http.NewRequest(http.MethodPost, r.Url, bytes.NewReader(payload))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, r.ai.URL, bytes.NewReader(payload))
 	if err != nil {
 		return nil, err
 	}
-	setHeader(req, r.ApiKey)
+	setHeader(req, r.apiKey)
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := r.client.Do(req)
 	if err != nil {
+		if errors.Is(err, context.DeadlineExceeded) {
+			return nil, fmt.Errorf("request exceeded timeout: %w", err)
+		}
 		return nil, err
 	}
+	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		errS := fmt.Sprintf("[ERROR] StatusCode %d", resp.StatusCode)
-		return nil, errors.New(errS)
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 1024))
+		return nil, fmt.Errorf("[ERROR] StatusCode %d: %s", resp.StatusCode, body)
 	}
-
-	defer resp.Body.Close()
 
 	if err := json.NewDecoder(resp.Body).Decode(&output); err != nil {
 		return nil, err
