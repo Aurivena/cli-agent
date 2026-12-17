@@ -18,9 +18,9 @@ type ConfigYaml struct {
 	AI      AI      `yaml:"ai"`
 }
 type Setting struct {
-	MessageAI     string `yaml:"message_ai"`
-	BIO           string `yaml:"bio"`
-	MaxLenContext int    `yaml:"max_len_context"`
+	MessageAI               string `yaml:"message_ai"`
+	BIO                     string `yaml:"bio"`
+	MaxLenMessagesInHistory int    `yaml:"max_len_messages_in_history"`
 }
 
 type AI struct {

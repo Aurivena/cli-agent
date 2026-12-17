@@ -57,7 +57,7 @@ func (r *Router) historyAppend(assistantInput, userInput string) {
 	assistantOutput := tool.Message{
 		Role: tool.RoleAssistant,
 		Content: []tool.Content{
-			tool.Content{
+			{
 				Type: tool.ContentTypeText,
 				Text: assistantInput,
 			},
@@ -67,7 +67,7 @@ func (r *Router) historyAppend(assistantInput, userInput string) {
 	userOutput := tool.Message{
 		Role: tool.RoleAssistant,
 		Content: []tool.Content{
-			tool.Content{
+			{
 				Type: tool.ContentTypeText,
 				Text: userInput,
 			},

@@ -18,7 +18,7 @@ func main() {
 		return
 	}
 
-	historyChat := brain.NewHistory(loadcfg.ConfigYaml.Setting.MaxLenContext)
+	historyChat := brain.NewHistory(loadcfg.ConfigYaml.Setting.MaxLenMessagesInHistory)
 	memory := brain.NewMemory(loadcfg.Sentences.Sentences)
 
 	r := router.NewRouter(historyChat, memory, loadcfg.ConfigYaml.AI, loadenv.ApiKey)
