@@ -5,7 +5,7 @@ import "cli-agent/internal/tool"
 type ChatRequest struct {
 	Model             string         `json:"model"`
 	Messages          []tool.Message `json:"messages"`
-	Temperature       int            `json:"temperature"`
+	Temperature       float64        `json:"temperature"`
 	TopP              float64        `json:"top_p"`
 	MaxTokens         int            `json:"max_tokens"`
 	ReasoningEffort   string         `json:"reasoning_effort"`

@@ -5,9 +5,7 @@ import (
 	"cli-agent/internal/bootstrap"
 	"cli-agent/internal/brain"
 	"cli-agent/internal/router"
-	"errors"
 	"fmt"
-	"io"
 	"os"
 	"strings"
 
@@ -27,32 +25,32 @@ func main() {
 	r := router.NewRouter(historyChat, memory, loadcfg.ConfigYaml.AI, loadenv.ApiKey)
 	log.Info("load router is successfuly")
 
-	reader := bufio.NewReader(os.Stdin)
+	scanner := getScan()
+
 	for {
 		fmt.Println(loadcfg.ConfigYaml.Setting.MessageAI)
 		fmt.Print("Request: ")
-		query, err := reader.ReadString('\n')
-		if err != nil {
-			if errors.Is(err, io.EOF) {
-				return
-			}
-			log.Error(err)
-			continue
+
+		if !scanner.Scan() {
+			break
 		}
-		query = strings.TrimSpace(query)
-		if query == "" {
-			continue
-		}
+
+		query := strings.TrimSpace(scanner.Text())
 		if query == "exit" || query == "/quit" {
 			return
 		}
-		log.Info("send user request")
+
+		fmt.Println("send user request")
 		out, err := r.Ask(query, loadcfg.ConfigYaml.Setting.BIO)
 		if err != nil {
 			log.Error(err.Error())
 			continue
 		}
 		log.Info(out)
+	}
+
+	if err := scanner.Err(); err != nil {
+		log.Error(err)
 	}
 }
 
@@ -72,4 +70,11 @@ func load() (*bootstrap.Env, *bootstrap.Config) {
 	log.Info("load config is successfuly")
 
 	return loadenv, loadcfg
+}
+
+func getScan() *bufio.Scanner {
+	scanner := bufio.NewScanner(os.Stdin)
+	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+
+	return scanner
 }

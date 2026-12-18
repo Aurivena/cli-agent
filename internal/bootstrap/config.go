@@ -26,7 +26,7 @@ type Setting struct {
 type AI struct {
 	ModelAI           string  `yaml:"model_ai"`
 	URL               string  `yaml:"url"`
-	Temperature       int     `yaml:"temperature"`
+	Temperature       float64 `yaml:"temperature"`
 	TopP              float64 `yaml:"topP"`
 	MaxTokens         int     `yaml:"maxTokens"`
 	ReasoningEffort   string  `yaml:"reasoning_effort"`
