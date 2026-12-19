@@ -20,12 +20,12 @@ setting:
 ai:
   model_ai: nvidia/nemotron-3-ultra-550b-a55b:free
   url: https://openrouter.ai/api/v1/chat/completions
-  temperature: 1
+  temperature: 1.0
   topP: 0.8
   maxTokens: 2048
   reasoning_effort: none
   seed: 42
-  stream: false
+  stream: true
   parallel_tool_calls: true
 ```
 
