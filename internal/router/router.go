@@ -3,7 +3,7 @@ package router
 import (
 	"cli-agent/internal/bootstrap"
 	"cli-agent/internal/brain"
-	"cli-agent/internal/tool"
+	"cli-agent/internal/models"
 	"context"
 	"encoding/json"
 	"errors"
@@ -11,10 +11,6 @@ import (
 	"time"
 
 	"charm.land/log/v2"
-)
-
-const (
-	attempts = 3
 )
 
 type Router struct {
@@ -47,26 +43,14 @@ func (r *Router) Ask(msg, bio string) (string, error) {
 	}
 
 	if rq.Stream {
-		for range attempts {
-			output, err = r.requestStreamON(context.Background(), payload)
-			if err != nil {
-				if errors.Is(err, errToManyRequest) {
-					log.Warn(errToManyRequest.Error() + " Retry!")
-					continue
-				}
-				return "", err
-			}
+		output, err = attempts(context.Background(), payload, r.requestStreamON)
+		if err != nil {
+			return "", err
 		}
 	} else {
-		for range attempts {
-			output, err = r.requestStreamOFF(context.Background(), payload)
-			if err != nil {
-				if errors.Is(err, errToManyRequest) {
-					log.Warn(errToManyRequest.Error() + " Retry!")
-					continue
-				}
-				return "", err
-			}
+		output, err = attempts(context.Background(), payload, r.requestStreamOFF)
+		if err != nil {
+			return "", err
 		}
 	}
 
@@ -76,21 +60,21 @@ func (r *Router) Ask(msg, bio string) (string, error) {
 }
 
 func (r *Router) historyAppend(assistantInput, userInput string) {
-	assistantOutput := tool.Message{
-		Role: tool.RoleAssistant,
-		Content: []tool.Content{
+	assistantOutput := models.Message{
+		Role: models.RoleAssistant,
+		Content: []models.Content{
 			{
-				Type: tool.ContentTypeText,
+				Type: models.ContentTypeText,
 				Text: assistantInput,
 			},
 		},
 	}
 
-	userOutput := tool.Message{
-		Role: tool.RoleUser,
-		Content: []tool.Content{
+	userOutput := models.Message{
+		Role: models.RoleUser,
+		Content: []models.Content{
 			{
-				Type: tool.ContentTypeText,
+				Type: models.ContentTypeText,
 				Text: userInput,
 			},
 		},
@@ -99,7 +83,20 @@ func (r *Router) historyAppend(assistantInput, userInput string) {
 	r.historyChat.Append(assistantOutput, userOutput)
 }
 
-func setHeader(req *http.Request, apiKey string) {
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+apiKey)
+func attempts(ctx context.Context, payload []byte, request func(ctx context.Context, payload []byte) (*ChatResponse, error)) (*ChatResponse, error) {
+	const attempts = 3
+	var output *ChatResponse
+	var err error
+	for range attempts {
+		output, err = request(ctx, payload)
+		if err != nil {
+			if errors.Is(err, models.ErrToManyRequest) {
+				log.Warn(models.ErrToManyRequest.Error() + " Waiting 60 second and Retry!")
+				time.Sleep(60 * time.Second)
+				continue
+			}
+			return nil, err
+		}
+	}
+	return output, nil
 }

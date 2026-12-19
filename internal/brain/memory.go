@@ -1,7 +1,7 @@
 package brain
 
 import (
-	"cli-agent/internal/tool"
+	"cli-agent/internal/models"
 	"sync"
 )
 
@@ -17,14 +17,14 @@ func NewMemory(sentences []string) *Memory {
 	}
 }
 
-func (m *Memory) Get() []tool.Content {
+func (m *Memory) Get() []models.Content {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	var output []tool.Content
+	var output []models.Content
 	for _, val := range m.sentences {
-		output = append(output, tool.Content{
-			Type: tool.ContentTypeText,
+		output = append(output, models.Content{
+			Type: models.ContentTypeText,
 			Text: val,
 		})
 	}

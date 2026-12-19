@@ -1,6 +1,20 @@
 package router
 
-import "cli-agent/internal/tool"
+import (
+	"cli-agent/internal/models"
+)
+
+type ChatRequest struct {
+	Model             string           `json:"model"`
+	Messages          []models.Message `json:"messages"`
+	Temperature       float64          `json:"temperature"`
+	TopP              float64          `json:"top_p"`
+	MaxTokens         int              `json:"max_tokens"`
+	ReasoningEffort   string           `json:"reasoning_effort"`
+	Seed              int              `json:"seed"`
+	Stream            bool             `json:"stream"`
+	ParallelToolCalls bool             `json:"parallel_tool_calls"`
+}
 
 func (r *Router) buildRequest() ChatRequest {
 	return ChatRequest{
@@ -16,14 +30,14 @@ func (r *Router) buildRequest() ChatRequest {
 	}
 }
 
-func buildMessages(bio, msg string, memory []tool.Content, chat []tool.Message) []tool.Message {
-	var output []tool.Message
+func buildMessages(bio, msg string, memory []models.Content, chat []models.Message) []models.Message {
+	var output []models.Message
 
-	systemContent := append(memory, tool.Content{Type: tool.ContentTypeText, Text: bio})
+	systemContent := append(memory, models.Content{Type: models.ContentTypeText, Text: bio})
 
 	//system
-	output = append(output, tool.Message{
-		Role:    tool.RoleSystem,
+	output = append(output, models.Message{
+		Role:    models.RoleSystem,
 		Content: systemContent,
 	})
 
@@ -31,11 +45,11 @@ func buildMessages(bio, msg string, memory []tool.Content, chat []tool.Message) 
 	output = append(output, chat...)
 
 	// msg
-	output = append(output, tool.Message{
-		Role: tool.RoleUser,
-		Content: []tool.Content{
+	output = append(output, models.Message{
+		Role: models.RoleUser,
+		Content: []models.Content{
 			{
-				Type: tool.ContentTypeText,
+				Type: models.ContentTypeText,
 				Text: msg,
 			},
 		},

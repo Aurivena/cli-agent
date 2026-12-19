@@ -1,4 +1,4 @@
-package tool
+package models
 
 const (
 	ContentTypeText = "text"

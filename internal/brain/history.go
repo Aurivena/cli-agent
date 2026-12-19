@@ -1,25 +1,25 @@
 package brain
 
 import (
-	"cli-agent/internal/tool"
+	"cli-agent/internal/models"
 	"sync"
 )
 
 type History struct {
 	mu                      sync.Mutex
-	context                 []tool.Message
+	context                 []models.Message
 	MaxLenMessagesInHistory int
 }
 
 func NewHistory(maxLenMessagesInHistory int) *History {
 	return &History{
 		mu:                      sync.Mutex{},
-		context:                 []tool.Message{},
+		context:                 []models.Message{},
 		MaxLenMessagesInHistory: maxLenMessagesInHistory,
 	}
 }
 
-func (h *History) Append(assistant, user tool.Message) {
+func (h *History) Append(assistant, user models.Message) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
@@ -37,11 +37,11 @@ func (h *History) Append(assistant, user tool.Message) {
 	h.context = h.context[cut:]
 }
 
-func (h *History) Get() []tool.Message {
+func (h *History) Get() []models.Message {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
-	out := make([]tool.Message, len(h.context))
+	out := make([]models.Message, len(h.context))
 	copy(out, h.context)
 	return out
 }
