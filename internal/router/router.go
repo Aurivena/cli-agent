@@ -36,7 +36,6 @@ func NewRouter(historyChat *brain.History, memory *brain.Memory, ai bootstrap.AI
 		},
 	}
 }
-
 func (r *Router) Ask(msg, bio string) (string, error) {
 	var output *ChatResponse
 
@@ -47,7 +46,18 @@ func (r *Router) Ask(msg, bio string) (string, error) {
 		return "", err
 	}
 
-	if !rq.Stream {
+	if rq.Stream {
+		for range attempts {
+			output, err = r.requestStreamON(context.Background(), payload)
+			if err != nil {
+				if errors.Is(err, errToManyRequest) {
+					log.Warn(errToManyRequest.Error() + " Retry!")
+					continue
+				}
+				return "", err
+			}
+		}
+	} else {
 		for range attempts {
 			output, err = r.requestStreamOFF(context.Background(), payload)
 			if err != nil {
@@ -61,7 +71,6 @@ func (r *Router) Ask(msg, bio string) (string, error) {
 	}
 
 	content := output.Choices[0].Message.Content
-
 	r.historyAppend(content, msg)
 	return content, nil
 }

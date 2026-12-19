@@ -13,11 +13,19 @@ import (
 )
 
 func main() {
-	loadenv, loadcfg := load()
-
-	if loadenv == nil || loadcfg == nil {
+	loadenv, err := bootstrap.Loadenv()
+	if err != nil {
+		log.Error(err)
 		return
 	}
+	log.Info("load env is successfuly")
+
+	loadcfg, err := bootstrap.Loadcfg()
+	if err != nil {
+		log.Error(err)
+		return
+	}
+	log.Info("load config is successfuly")
 
 	historyChat := brain.NewHistory(loadcfg.ConfigYaml.Setting.MaxLenMessagesInHistory)
 	memory := brain.NewMemory(loadcfg.Sentences.Sentences)
@@ -52,24 +60,6 @@ func main() {
 	if err := scanner.Err(); err != nil {
 		log.Error(err)
 	}
-}
-
-func load() (*bootstrap.Env, *bootstrap.Config) {
-	loadenv, err := bootstrap.Loadenv()
-	if err != nil {
-		log.Error(err)
-		return nil, nil
-	}
-	log.Info("load env is successfuly")
-
-	loadcfg, err := bootstrap.Loadcfg()
-	if err != nil {
-		log.Error(err)
-		return nil, nil
-	}
-	log.Info("load config is successfuly")
-
-	return loadenv, loadcfg
 }
 
 func getScan() *bufio.Scanner {
