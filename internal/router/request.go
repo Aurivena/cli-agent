@@ -1,92 +1,98 @@
 package router
 
 import (
-	"bytes"
-	"cli-agent/internal/bootstrap"
-	"cli-agent/internal/brain"
+	"bufio"
+	"cli-agent/internal/netR"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
+	"strings"
+	"time"
 )
 
-type Router struct {
-	HistoryChat brain.History
-	Memory      brain.Memory
-	ApiKey      string
-	Url         string
-	Model       string
-	AI          bootstrap.AI
+type ChatResponse struct {
+	Choices []struct {
+		Message struct {
+			Content string `json:"content"`
+		} `json:"message"`
+		Delta struct {
+			Content string `json:"content"`
+		} `json:"delta"`
+	} `json:"choices"`
 }
 
-func NewRouter(cfg *bootstrap.Config, env *bootstrap.Env) *Router {
-	return &Router{
-		HistoryChat: *brain.NewHistory(cfg.ConfigYaml.Setting.MaxLenContext),
-		Memory:      *brain.NewMemory(cfg.Sentences.Sentences),
-		ApiKey:      env.ApiKey,
-		Url:         env.URL,
-		Model:       env.ModelAI,
-		AI:          cfg.ConfigYaml.AI,
-	}
-}
+func (r *Router) requestStreamON(ctx context.Context, payload []byte) (*ChatResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
 
-func (r *Router) Ask(msg, msgType, bio string) (string, error) {
-	rq := ChatRequest{
-		Model:             r.Model,
-		Messages:          messages(r.Memory.Get(), bio, msg, r.HistoryChat.Get()),
-		Temperature:       r.AI.Temperature,
-		TopP:              r.AI.TopP,
-		MaxTokens:         r.AI.MaxTokens,
-		ReasoningEffort:   r.AI.ReasoningEffort,
-		Seed:              r.AI.Seed,
-		Stream:            r.AI.Stream,
-		ParallelToolCalls: r.AI.ParallelToolCalls,
-	}
-
-	payload, err := json.Marshal(rq)
-	if err != nil {
-		return "", err
-	}
-
-	output, err := r.send(payload)
-	if err != nil {
-		return "", err
-	}
-
-	content := output.Choices[0].Message.Content
-
-	r.historyAppend(msg, content)
-
-	return content, nil
-}
-
-func (r *Router) historyAppend(msgUser, content string) {
-	merge := fmt.Sprintf("Запрос пользователя - %s\nПредыдущее сообщение - %s", msgUser, content)
-	r.HistoryChat.Append(merge)
-}
-
-func (r *Router) send(payload []byte) (*ChatResponse, error) {
 	var output ChatResponse
 
-	req, err := http.NewRequest(http.MethodPost, r.Url, bytes.NewReader(payload))
-	if err != nil {
-		return nil, err
-	}
-	setHeader(req, r.ApiKey)
-
-	resp, err := http.DefaultClient.Do(req)
+	respBody, err := netR.RequestNewContext(ctx, r.client, payload, r.apiKey, r.ai.URL)
 	if err != nil {
 		return nil, err
 	}
 
-	if resp.StatusCode != http.StatusOK {
-		errS := fmt.Sprintf("[ERROR] StatusCode %d", resp.StatusCode)
-		return nil, errors.New(errS)
+	defer respBody.Close()
+
+	var fullContent strings.Builder
+	scanner := bufio.NewScanner(respBody)
+	buf := make([]byte, 0, 64*1024)
+	scanner.Buffer(buf, 1024*1024)
+
+	for scanner.Scan() {
+		line := scanner.Text()
+		if !strings.HasPrefix(line, "data: ") {
+			continue
+		}
+		data := strings.TrimPrefix(line, "data: ")
+		if data == "[DONE]" {
+			break
+		}
+
+		var chunk ChatResponse
+		if err := json.Unmarshal([]byte(data), &chunk); err != nil {
+			continue
+		}
+		if len(chunk.Choices) > 0 && chunk.Choices[0].Delta.Content != "" {
+			fmt.Print(chunk.Choices[0].Delta.Content)
+			fullContent.WriteString(chunk.Choices[0].Delta.Content)
+		}
+	}
+	fmt.Println()
+
+	if err := scanner.Err(); err != nil {
+		return nil, err
 	}
 
-	defer resp.Body.Close()
+	output.Choices = []struct {
+		Message struct {
+			Content string `json:"content"`
+		} `json:"message"`
+		Delta struct {
+			Content string `json:"content"`
+		} `json:"delta"`
+	}{{Delta: struct {
+		Content string `json:"content"`
+	}{Content: fullContent.String()}}}
 
-	if err := json.NewDecoder(resp.Body).Decode(&output); err != nil {
+	return &output, nil
+}
+
+func (r *Router) requestStreamOFF(ctx context.Context, payload []byte) (*ChatResponse, error) {
+	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
+	defer cancel()
+
+	var output ChatResponse
+
+	respBody, err := netR.RequestNewContext(ctx, r.client, payload, r.apiKey, r.ai.URL)
+	if err != nil {
+		return nil, err
+	}
+
+	defer respBody.Close()
+
+	if err := json.NewDecoder(respBody).Decode(&output); err != nil {
 		return nil, err
 	}
 
@@ -95,9 +101,4 @@ func (r *Router) send(payload []byte) (*ChatResponse, error) {
 	}
 
 	return &output, nil
-}
-
-func setHeader(req *http.Request, apiKey string) {
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+apiKey)
 }

@@ -8,25 +8,25 @@
 .env
 ```.env
 API_KEY=......................................................................
-MODEL_AI=.....................................................................
-BASE_URL=.....................................................................
 ```
 
 config.yaml
 ```.yaml
 setting:
-  first_message: Write your request >_>?
+  message_ai: Write your request >_>?
   bio: I am programmist.
-  max_len_context: 32000
+  max_len_messages_in_history: 10
 
 ai:
-  Temperature: 1
-  TopP: 0.8
-  MaxTokens: 2048
-  ReasoningEffort: none
-  Seed: 42
-  Stream: false
-  ParallelToolCalls: true
+  model_ai: nvidia/nemotron-3-ultra-550b-a55b:free
+  url: https://openrouter.ai/api/v1/chat/completions
+  temperature: 1.0
+  topP: 0.8
+  maxTokens: 2048
+  reasoning_effort: none
+  seed: 42
+  stream: true
+  parallel_tool_calls: true
 ```
 
 package_memory.json

@@ -1,4 +1,4 @@
-package tool
+package models
 
 type Content struct {
 	Type string `json:"type"`

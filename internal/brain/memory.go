@@ -1,24 +1,33 @@
 package brain
 
 import (
-	"slices"
+	"cli-agent/internal/models"
 	"sync"
 )
 
 type Memory struct {
-	mutex     sync.Mutex
+	mu        sync.Mutex
 	sentences []string
 }
 
 func NewMemory(sentences []string) *Memory {
 	return &Memory{
+		mu:        sync.Mutex{},
 		sentences: sentences,
-		mutex:     sync.Mutex{},
 	}
 }
 
-func (m *Memory) Get() []string {
-	m.mutex.Lock()
-	defer m.mutex.Unlock()
-	return slices.Clone(m.sentences)
+func (m *Memory) Get() []models.Content {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	var output []models.Content
+	for _, val := range m.sentences {
+		output = append(output, models.Content{
+			Type: models.ContentTypeText,
+			Text: val,
+		})
+	}
+
+	return output
 }

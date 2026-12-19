@@ -1,39 +1,47 @@
 package brain
 
 import (
-	"strings"
+	"cli-agent/internal/models"
 	"sync"
 )
 
 type History struct {
-	context       strings.Builder
-	maxLenContext int
-	mutex         sync.Mutex
+	mu                      sync.Mutex
+	context                 []models.Message
+	MaxLenMessagesInHistory int
 }
 
-func NewHistory(maxLenContext int) *History {
+func NewHistory(maxLenMessagesInHistory int) *History {
 	return &History{
-		context:       strings.Builder{},
-		maxLenContext: maxLenContext,
-		mutex:         sync.Mutex{},
+		mu:                      sync.Mutex{},
+		context:                 []models.Message{},
+		MaxLenMessagesInHistory: maxLenMessagesInHistory,
 	}
 }
 
-func (m *History) Append(message string) {
-	m.mutex.Lock()
-	defer m.mutex.Unlock()
+func (h *History) Append(assistant, user models.Message) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
 
-	m.context.WriteString(message)
+	h.context = append(h.context, user, assistant)
 
-	if m.context.Len() > m.maxLenContext {
-		rest := m.context.String()[len(message):]
-		m.context.Reset()
-		m.context.WriteString(rest)
+	limit := h.MaxLenMessagesInHistory
+	if limit <= 0 || len(h.context) <= limit {
+		return
 	}
+
+	cut := len(h.context) - limit
+	if cut%2 != 0 {
+		cut++
+	}
+	h.context = h.context[cut:]
 }
 
-func (m *History) Get() string {
-	m.mutex.Lock()
-	defer m.mutex.Unlock()
-	return strings.Clone(m.context.String())
+func (h *History) Get() []models.Message {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	out := make([]models.Message, len(h.context))
+	copy(out, h.context)
+	return out
 }
