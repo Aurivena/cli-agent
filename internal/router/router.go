@@ -32,31 +32,35 @@ func NewRouter(historyChat *brain.History, memory *brain.Memory, ai bootstrap.AI
 		},
 	}
 }
-func (r *Router) Ask(msg, bio string) (string, error) {
-	var output *ChatResponse
+func (r *Router) Ask(msg, bio string) (*models.Print, error) {
+	var isBool bool
 
 	rq := r.buildRequest()
 	rq.Messages = buildMessages(bio, msg, r.memory.Get(), r.historyChat.Get())
 	payload, err := json.Marshal(rq)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 
+	var content string
 	if rq.Stream {
-		output, err = attempts(context.Background(), payload, r.requestStreamON)
+		content, err = attempts(context.Background(), payload, r.requestStreamON)
 		if err != nil {
-			return "", err
+			return nil, err
 		}
-	} else {
-		output, err = attempts(context.Background(), payload, r.requestStreamOFF)
-		if err != nil {
-			return "", err
-		}
-	}
 
-	content := output.Choices[0].Message.Content
+	} else {
+		content, err = attempts(context.Background(), payload, r.requestStreamOFF)
+		if err != nil {
+			return nil, err
+		}
+		isBool = true
+	}
 	r.historyAppend(content, msg)
-	return content, nil
+	return &models.Print{
+		Content: content,
+		Stream:  isBool,
+	}, nil
 }
 
 func (r *Router) historyAppend(assistantInput, userInput string) {
@@ -83,9 +87,9 @@ func (r *Router) historyAppend(assistantInput, userInput string) {
 	r.historyChat.Append(assistantOutput, userOutput)
 }
 
-func attempts(ctx context.Context, payload []byte, request func(ctx context.Context, payload []byte) (*ChatResponse, error)) (*ChatResponse, error) {
+func attempts(ctx context.Context, payload []byte, request func(ctx context.Context, payload []byte) (string, error)) (string, error) {
 	const attempts = 3
-	var output *ChatResponse
+	var output string
 	var err error
 	for range attempts {
 		output, err = request(ctx, payload)
@@ -95,8 +99,9 @@ func attempts(ctx context.Context, payload []byte, request func(ctx context.Cont
 				time.Sleep(60 * time.Second)
 				continue
 			}
-			return nil, err
+			return "", err
 		}
+		break
 	}
 	return output, nil
 }

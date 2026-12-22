@@ -44,7 +44,7 @@ func main() {
 		}
 
 		query := strings.TrimSpace(scanner.Text())
-		if query == "exit" || query == "/quit" {
+		if query == "/exit" || query == "/quit" {
 			return
 		}
 
@@ -54,7 +54,9 @@ func main() {
 			log.Error(err.Error())
 			continue
 		}
-		log.Info(out)
+		if out.Stream {
+			log.Info("\n" + out.Content)
+		}
 	}
 
 	if err := scanner.Err(); err != nil {

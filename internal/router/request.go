@@ -22,15 +22,13 @@ type ChatResponse struct {
 	} `json:"choices"`
 }
 
-func (r *Router) requestStreamON(ctx context.Context, payload []byte) (*ChatResponse, error) {
+func (r *Router) requestStreamON(ctx context.Context, payload []byte) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 
-	var output ChatResponse
-
 	respBody, err := netR.RequestNewContext(ctx, r.client, payload, r.apiKey, r.ai.URL)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 
 	defer respBody.Close()
@@ -62,24 +60,13 @@ func (r *Router) requestStreamON(ctx context.Context, payload []byte) (*ChatResp
 	fmt.Println()
 
 	if err := scanner.Err(); err != nil {
-		return nil, err
+		return "", err
 	}
 
-	output.Choices = []struct {
-		Message struct {
-			Content string `json:"content"`
-		} `json:"message"`
-		Delta struct {
-			Content string `json:"content"`
-		} `json:"delta"`
-	}{{Delta: struct {
-		Content string `json:"content"`
-	}{Content: fullContent.String()}}}
-
-	return &output, nil
+	return fullContent.String(), nil
 }
 
-func (r *Router) requestStreamOFF(ctx context.Context, payload []byte) (*ChatResponse, error) {
+func (r *Router) requestStreamOFF(ctx context.Context, payload []byte) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 
@@ -87,18 +74,18 @@ func (r *Router) requestStreamOFF(ctx context.Context, payload []byte) (*ChatRes
 
 	respBody, err := netR.RequestNewContext(ctx, r.client, payload, r.apiKey, r.ai.URL)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 
 	defer respBody.Close()
 
 	if err := json.NewDecoder(respBody).Decode(&output); err != nil {
-		return nil, err
+		return "", err
 	}
 
 	if len(output.Choices) == 0 {
-		return nil, errors.New("empty response")
+		return "", errors.New("empty response")
 	}
 
-	return &output, nil
+	return output.Choices[0].Message.Content, nil
 }
