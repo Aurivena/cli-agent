@@ -48,6 +48,11 @@ func main() {
 			return
 		}
 
+		if query == "" {
+			log.Info("You request is nil")
+			continue
+		}
+
 		fmt.Println("send user request")
 		out, err := r.Ask(query, loadcfg.ConfigYaml.Setting.BIO)
 		if err != nil {

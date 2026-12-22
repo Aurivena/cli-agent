@@ -13,6 +13,7 @@ package_memory.json
 *.sqlite3
 data/
 tmp/
+/tasks/
 
 *.exe
 *.exe~

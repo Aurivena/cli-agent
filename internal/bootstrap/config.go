@@ -59,6 +59,10 @@ func Loadcfg() (*Config, error) {
 		return nil, err
 	}
 
+	if cfgYaml.AI.ModelAI == "" || cfgYaml.AI.URL == "" {
+		return nil, errors.New("CFG is NOT VALID. Rechck pls")
+	}
+
 	return &Config{
 		ConfigYaml: cfgYaml,
 		Sentences:  cfgPackageMemory,

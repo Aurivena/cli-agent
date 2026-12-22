@@ -28,6 +28,7 @@ func RequestNewContext(ctx context.Context, client *http.Client, payload []byte,
 	}
 
 	if resp.StatusCode != http.StatusOK {
+		defer resp.Body.Close()
 		if resp.StatusCode == http.StatusTooManyRequests {
 			return nil, models.ErrToManyRequest
 		}

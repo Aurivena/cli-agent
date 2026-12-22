@@ -88,20 +88,31 @@ func (r *Router) historyAppend(assistantInput, userInput string) {
 }
 
 func attempts(ctx context.Context, payload []byte, request func(ctx context.Context, payload []byte) (string, error)) (string, error) {
-	const attempts = 3
-	var output string
-	var err error
-	for range attempts {
-		output, err = request(ctx, payload)
-		if err != nil {
-			if errors.Is(err, models.ErrToManyRequest) {
-				log.Warn(models.ErrToManyRequest.Error() + " Waiting 60 second and Retry!")
-				time.Sleep(60 * time.Second)
-				continue
-			}
+	const maxAttempts = 3
+
+	for i := 1; ; i++ {
+		if err := ctx.Err(); err != nil {
 			return "", err
 		}
-		break
+
+		output, err := request(ctx, payload)
+		if i == maxAttempts || !errors.Is(err, models.ErrToManyRequest) {
+			return output, err
+		}
+
+		delay := 60 * time.Second
+		var rateLimit *models.RateLimitError
+		if errors.As(err, &rateLimit) && rateLimit.HasRetryAfter {
+			delay = rateLimit.RetryAfter
+		}
+
+		log.Warn("Rate limited; retrying", "delay", delay)
+		timer := time.NewTimer(delay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			return "", ctx.Err()
+		case <-timer.C:
+		}
 	}
-	return output, nil
 }
