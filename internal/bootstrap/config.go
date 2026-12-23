@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"cli-agent/internal/tools"
 	"encoding/json"
 	"errors"
 	"os"
@@ -72,7 +73,7 @@ func Loadcfg() (*Config, error) {
 func file[T any](path string, unmarshal func(data []byte, v any) error) (T, error) {
 	var output T
 
-	p, err := findeFile(path)
+	p, err := tools.FindeFile(path)
 	if err != nil {
 		return output, err
 	}

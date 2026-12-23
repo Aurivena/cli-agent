@@ -1,4 +1,4 @@
-package bootstrap
+package tools
 
 import (
 	"errors"
@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 )
 
-func findeFile(filename string) (string, error) {
+func FindeFile(filename string) (string, error) {
 	dir, err := os.Getwd()
 	if err != nil {
 		return "", err

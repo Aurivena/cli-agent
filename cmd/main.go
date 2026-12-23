@@ -5,6 +5,7 @@ import (
 	"cli-agent/internal/bootstrap"
 	"cli-agent/internal/brain"
 	"cli-agent/internal/router"
+	"cli-agent/internal/tools"
 	"fmt"
 	"os"
 	"strings"
@@ -13,12 +14,18 @@ import (
 )
 
 func main() {
+	wr := tools.NewLog("logs/answer.txt")
+
 	loadenv, err := bootstrap.Loadenv()
 	if err != nil {
 		log.Error(err)
 		return
 	}
 	log.Info("load env is successfuly")
+	if err := wr.Write("load env is successfuly", tools.INFO); err != nil {
+		log.Error(err)
+		return
+	}
 
 	loadcfg, err := bootstrap.Loadcfg()
 	if err != nil {
@@ -26,15 +33,22 @@ func main() {
 		return
 	}
 	log.Info("load config is successfuly")
+	if err := wr.Write("load config is successfuly", tools.INFO); err != nil {
+		log.Error(err)
+		return
+	}
 
 	historyChat := brain.NewHistory(loadcfg.ConfigYaml.Setting.MaxLenMessagesInHistory)
 	memory := brain.NewMemory(loadcfg.Sentences.Sentences)
 
 	r := router.NewRouter(historyChat, memory, loadcfg.ConfigYaml.AI, loadenv.ApiKey)
 	log.Info("load router is successfuly")
+	if err := wr.Write("load router is successfuly", tools.INFO); err != nil {
+		log.Error(err)
+		return
+	}
 
 	scanner := getScan()
-
 	for {
 		fmt.Println(loadcfg.ConfigYaml.Setting.MessageAI)
 		fmt.Print("Request: ")
@@ -49,18 +63,27 @@ func main() {
 		}
 
 		if query == "" {
-			log.Info("You request is nil")
+			if err := wr.Write("You request is nil", tools.INFO); err != nil {
+				log.Error(err)
+				return
+			}
 			continue
 		}
 
 		fmt.Println("send user request")
 		out, err := r.Ask(query, loadcfg.ConfigYaml.Setting.BIO)
 		if err != nil {
-			log.Error(err.Error())
+			if err := wr.Write(err.Error(), tools.ERROR); err != nil {
+				log.Error(err)
+				return
+			}
 			continue
 		}
 		if out.Stream {
-			log.Info("\n" + out.Content)
+			if err := wr.Write("\n"+out.Content, tools.INFO); err != nil {
+				log.Error(err)
+				return
+			}
 		}
 	}
 

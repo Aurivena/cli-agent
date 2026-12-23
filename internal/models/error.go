@@ -13,3 +13,11 @@ type RateLimitError struct {
 	RetryAfter    time.Duration
 	HasRetryAfter bool
 }
+
+func (*RateLimitError) Error() string {
+	return ErrToManyRequest.Error()
+}
+
+func (*RateLimitError) Unwrap() error {
+	return ErrToManyRequest
+}

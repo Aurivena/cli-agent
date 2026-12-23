@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"cli-agent/internal/tools"
 	"errors"
 	"os"
 
@@ -21,7 +22,7 @@ func Loadenv() (*Env, error) {
 		return &Env{ApiKey: apiKey}, nil
 	}
 
-	path, err := findeFile(pathEnv)
+	path, err := tools.FindeFile(pathEnv)
 	if err != nil {
 		return nil, err
 	}
