@@ -1,8 +1,11 @@
 package bootstrap
 
 import (
+	"cli-agent/internal/tools"
+	"errors"
 	"os"
 
+	"charm.land/log/v2"
 	"github.com/joho/godotenv"
 )
 
@@ -15,7 +18,11 @@ const (
 )
 
 func Loadenv() (*Env, error) {
-	path, err := findeFile(pathEnv)
+	if apiKey := os.Getenv("API_KEY"); apiKey != "" {
+		return &Env{ApiKey: apiKey}, nil
+	}
+
+	path, err := tools.FindeFile(pathEnv)
 	if err != nil {
 		return nil, err
 	}
@@ -24,7 +31,14 @@ func Loadenv() (*Env, error) {
 		return nil, err
 	}
 
-	return &Env{
+	out := &Env{
 		ApiKey: os.Getenv("API_KEY"),
-	}, nil
+	}
+
+	if out.ApiKey == "" {
+		log.Error("ENV is nil")
+		return nil, errors.New("ENV is nil")
+	}
+
+	return out, nil
 }

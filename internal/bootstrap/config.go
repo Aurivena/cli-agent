@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"cli-agent/internal/tools"
 	"encoding/json"
 	"errors"
 	"os"
@@ -59,6 +60,10 @@ func Loadcfg() (*Config, error) {
 		return nil, err
 	}
 
+	if cfgYaml.AI.ModelAI == "" || cfgYaml.AI.URL == "" {
+		return nil, errors.New("CFG is NOT VALID. Rechck pls")
+	}
+
 	return &Config{
 		ConfigYaml: cfgYaml,
 		Sentences:  cfgPackageMemory,
@@ -68,7 +73,7 @@ func Loadcfg() (*Config, error) {
 func file[T any](path string, unmarshal func(data []byte, v any) error) (T, error) {
 	var output T
 
-	p, err := findeFile(path)
+	p, err := tools.FindeFile(path)
 	if err != nil {
 		return output, err
 	}

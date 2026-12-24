@@ -1,4 +1,4 @@
-config.*
+config.yaml
 !config.example.*
 
 .env
@@ -13,6 +13,8 @@ package_memory.json
 *.sqlite3
 data/
 tmp/
+/tasks/
+/log/
 
 *.exe
 *.exe~
