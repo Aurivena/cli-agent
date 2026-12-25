@@ -7,11 +7,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"strings"
-	"time"
 )
 
 type ChatResponse struct {
+	Error   json.RawMessage `json:"error"`
 	Choices []struct {
 		Message struct {
 			Content string `json:"content"`
@@ -23,9 +25,6 @@ type ChatResponse struct {
 }
 
 func (r *Router) requestStreamON(ctx context.Context, payload []byte) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
-	defer cancel()
-
 	respBody, err := netR.RequestNewContext(ctx, r.client, payload, r.apiKey, r.ai.URL)
 	if err != nil {
 		return "", err
@@ -40,36 +39,43 @@ func (r *Router) requestStreamON(ctx context.Context, payload []byte) (string, e
 
 	for scanner.Scan() {
 		line := scanner.Text()
-		if !strings.HasPrefix(line, "data: ") {
+		if event, ok := strings.CutPrefix(line, "event:"); ok && strings.TrimSpace(event) == "error" {
+			return "", errors.New("provider sent an SSE error event")
+		}
+		data, ok := strings.CutPrefix(line, "data:")
+		if !ok {
 			continue
 		}
-		data := strings.TrimPrefix(line, "data: ")
+		data = strings.TrimSpace(data)
 		if data == "[DONE]" {
-			break
+			if _, err := fmt.Fprintln(os.Stdout); err != nil {
+				return "", err
+			}
+			return fullContent.String(), nil
 		}
-
 		var chunk ChatResponse
 		if err := json.Unmarshal([]byte(data), &chunk); err != nil {
-			continue
+			return "", err
+		}
+		if err := chunk.providerError(); err != nil {
+			return "", err
 		}
 		if len(chunk.Choices) > 0 && chunk.Choices[0].Delta.Content != "" {
-			fmt.Print(chunk.Choices[0].Delta.Content)
+			if _, err := fmt.Fprint(os.Stdout, chunk.Choices[0].Delta.Content); err != nil {
+				return "", err
+			}
 			fullContent.WriteString(chunk.Choices[0].Delta.Content)
 		}
 	}
-	fmt.Println()
 
 	if err := scanner.Err(); err != nil {
 		return "", err
 	}
 
-	return fullContent.String(), nil
+	return "", fmt.Errorf("stream ended before [DONE]: %w", io.ErrUnexpectedEOF)
 }
 
 func (r *Router) requestStreamOFF(ctx context.Context, payload []byte) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 60*time.Second)
-	defer cancel()
-
 	var output ChatResponse
 
 	respBody, err := netR.RequestNewContext(ctx, r.client, payload, r.apiKey, r.ai.URL)
@@ -83,9 +89,19 @@ func (r *Router) requestStreamOFF(ctx context.Context, payload []byte) (string, 
 		return "", err
 	}
 
+	if err := output.providerError(); err != nil {
+		return "", err
+	}
 	if len(output.Choices) == 0 {
 		return "", errors.New("empty response")
 	}
 
 	return output.Choices[0].Message.Content, nil
+}
+
+func (response ChatResponse) providerError() error {
+	if len(response.Error) == 0 || string(response.Error) == "null" {
+		return nil
+	}
+	return fmt.Errorf("provider error: %s", response.Error)
 }

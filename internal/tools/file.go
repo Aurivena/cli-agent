@@ -15,14 +15,20 @@ func FindeFile(filename string) (string, error) {
 
 	for {
 		path := filepath.Join(dir, filename)
-		if _, err := os.Stat(path); err == nil {
+		info, err := os.Stat(path)
+		if err == nil {
+			if info.IsDir() {
+				return "", fmt.Errorf("%s is a directory", path)
+			}
 			return path, nil
 		}
 
+		if !errors.Is(err, os.ErrNotExist) {
+			return "", err
+		}
 		parent := filepath.Dir(dir)
 		if parent == dir {
-			errS := fmt.Sprintf("%s not found", filename)
-			return "", errors.New(errS)
+			return "", fmt.Errorf("%s: %w", filename, os.ErrNotExist)
 		}
 
 		dir = parent

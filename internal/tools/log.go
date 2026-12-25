@@ -26,6 +26,15 @@ func NewLog(path string) *Log {
 }
 
 func (l *Log) Write(msg string, typeMsg msgTypeLog) error {
+	if err := l.Append(msg, typeMsg); err != nil {
+		return err
+	}
+	_, err := fmt.Fprintln(os.Stderr, msg)
+	return err
+}
+
+// Append writes only to the log file.
+func (l *Log) Append(msg string, typeMsg msgTypeLog) error {
 	if err := os.MkdirAll(filepath.Dir(l.path), 0o700); err != nil {
 		return err
 	}
@@ -40,11 +49,6 @@ func (l *Log) Write(msg string, typeMsg msgTypeLog) error {
 	newLog := fmt.Sprintf("[TIME] - %s: [%s] %s\n", time.Now().UTC().String(), typeMsg, msg)
 
 	_, err = file.Write([]byte(newLog))
-	if err != nil {
-		return err
-	}
-
-	_, err = fmt.Fprintln(os.Stderr, msg)
 	if err != nil {
 		return err
 	}

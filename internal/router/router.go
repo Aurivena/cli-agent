@@ -32,48 +32,31 @@ func NewRouter(historyChat *brain.History, memory *brain.Memory, ai bootstrap.AI
 		},
 	}
 }
-func (r *Router) Ask(msg, bio string) (*models.Print, error) {
-	var isBool bool
+
+func (r *Router) Ask(ctx context.Context, msg, bio string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+	defer cancel()
 
 	rq := r.buildRequest()
 	rq.Messages = buildMessages(bio, msg, r.memory.Get(), r.historyChat.Get())
 	payload, err := json.Marshal(rq)
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 
-	var content string
+	request := r.requestStreamOFF
 	if rq.Stream {
-		content, err = attempts(context.Background(), payload, r.requestStreamON)
-		if err != nil {
-			return nil, err
-		}
-
-	} else {
-		content, err = attempts(context.Background(), payload, r.requestStreamOFF)
-		if err != nil {
-			return nil, err
-		}
-		isBool = true
+		request = r.requestStreamON
 	}
-	r.historyAppend(content, msg)
-	return &models.Print{
-		Content: content,
-		Stream:  isBool,
-	}, nil
+	content, err := attempts(ctx, payload, request)
+	if err != nil {
+		return "", err
+	}
+	r.historyAppend(msg, content)
+	return content, nil
 }
 
-func (r *Router) historyAppend(assistantInput, userInput string) {
-	assistantOutput := models.Message{
-		Role: models.RoleAssistant,
-		Content: []models.Content{
-			{
-				Type: models.ContentTypeText,
-				Text: assistantInput,
-			},
-		},
-	}
-
+func (r *Router) historyAppend(userInput, assistantInput string) {
 	userOutput := models.Message{
 		Role: models.RoleUser,
 		Content: []models.Content{
@@ -84,7 +67,17 @@ func (r *Router) historyAppend(assistantInput, userInput string) {
 		},
 	}
 
-	r.historyChat.Append(assistantOutput, userOutput)
+	assistantOutput := models.Message{
+		Role: models.RoleAssistant,
+		Content: []models.Content{
+			{
+				Type: models.ContentTypeText,
+				Text: assistantInput,
+			},
+		},
+	}
+
+	r.historyChat.Append(userOutput, assistantOutput)
 }
 
 func attempts(ctx context.Context, payload []byte, request func(ctx context.Context, payload []byte) (string, error)) (string, error) {

@@ -4,14 +4,20 @@ import (
 	"cli-agent/internal/tools"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"net"
+	"net/url"
 	"os"
+	"strconv"
+	"strings"
 
 	"go.yaml.in/yaml/v3"
 )
 
 type Config struct {
-	ConfigYaml ConfigYaml
-	Sentences  PackageMemory
+	RequireAPIKey bool
+	ConfigYaml    ConfigYaml
+	Sentences     PackageMemory
 }
 
 type ConfigYaml struct {
@@ -52,21 +58,38 @@ func Loadcfg() (*Config, error) {
 	}
 
 	if len(cfgYaml.Setting.BIO) > 400 {
-		return nil, errors.New("len bio exceeds 400 tokens")
+		return nil, errors.New("setting.bio exceeds 400 bytes")
 	}
+
+	limit := cfgYaml.Setting.MaxLenMessagesInHistory
+	if limit < -1 || limit == 1 {
+		return nil, errors.New("setting.max_len_messages_in_history must be -1, 0 or at least 2")
+	}
+	cfgYaml.AI.ModelAI = strings.TrimSpace(cfgYaml.AI.ModelAI)
+	if cfgYaml.AI.ModelAI == "" {
+		return nil, errors.New("ai.model_ai is required")
+	}
+	endpoint, err := url.Parse(cfgYaml.AI.URL)
+	if err != nil || (endpoint.Scheme != "https" && endpoint.Scheme != "http") || endpoint.Hostname() == "" || strings.HasSuffix(endpoint.Host, ":") {
+		return nil, errors.New("ai.url must be an absolute HTTP or HTTPS URL with a host")
+	}
+	if port := endpoint.Port(); port != "" {
+		if n, err := strconv.ParseUint(port, 10, 16); err != nil || n == 0 {
+			return nil, errors.New("ai.url port must be between 1 and 65535")
+		}
+	}
+	host := endpoint.Hostname()
+	local := strings.EqualFold(host, "localhost") || net.ParseIP(host).IsLoopback()
 
 	cfgPackageMemory, err := file[PackageMemory](pathPackageMemory, json.Unmarshal)
 	if err != nil {
 		return nil, err
 	}
 
-	if cfgYaml.AI.ModelAI == "" || cfgYaml.AI.URL == "" {
-		return nil, errors.New("CFG is NOT VALID. Rechck pls")
-	}
-
 	return &Config{
-		ConfigYaml: cfgYaml,
-		Sentences:  cfgPackageMemory,
+		RequireAPIKey: !local,
+		ConfigYaml:    cfgYaml,
+		Sentences:     cfgPackageMemory,
 	}, nil
 }
 
@@ -84,7 +107,7 @@ func file[T any](path string, unmarshal func(data []byte, v any) error) (T, erro
 	}
 
 	if err := unmarshal(data, &output); err != nil {
-		return output, err
+		return output, fmt.Errorf("parse %s: %w", p, err)
 	}
 
 	return output, nil
