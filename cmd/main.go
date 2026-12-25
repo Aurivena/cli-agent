@@ -6,89 +6,76 @@ import (
 	"cli-agent/internal/brain"
 	"cli-agent/internal/router"
 	"cli-agent/internal/tools"
+	"context"
 	"fmt"
 	"os"
+	"os/signal"
 	"strings"
 
 	"charm.land/log/v2"
 )
 
 func main() {
+	if err := run(); err != nil {
+		log.Error(err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	cfg, err := bootstrap.Loadcfg()
+	if err != nil {
+		return err
+	}
+	env, err := bootstrap.Loadenv(cfg.RequireAPIKey)
+	if err != nil {
+		return err
+	}
+
+	settings := cfg.ConfigYaml.Setting
+	history := brain.NewHistory(settings.MaxLenMessagesInHistory)
+	memory := brain.NewMemory(cfg.Sentences.Sentences)
+	r := router.NewRouter(history, memory, cfg.ConfigYaml.AI, env.ApiKey)
 	wr := tools.NewLog("logs/answer.txt")
-
-	loadenv, err := bootstrap.Loadenv()
-	if err != nil {
-		log.Error(err)
-		return
-	}
-	log.Info("load env is successfuly")
-	if err := wr.Write("load env is successfuly", tools.INFO); err != nil {
-		log.Error(err)
-		return
-	}
-
-	loadcfg, err := bootstrap.Loadcfg()
-	if err != nil {
-		log.Error(err)
-		return
-	}
-	log.Info("load config is successfuly")
-	if err := wr.Write("load config is successfuly", tools.INFO); err != nil {
-		log.Error(err)
-		return
-	}
-
-	historyChat := brain.NewHistory(loadcfg.ConfigYaml.Setting.MaxLenMessagesInHistory)
-	memory := brain.NewMemory(loadcfg.Sentences.Sentences)
-
-	r := router.NewRouter(historyChat, memory, loadcfg.ConfigYaml.AI, loadenv.ApiKey)
-	log.Info("load router is successfuly")
-	if err := wr.Write("load router is successfuly", tools.INFO); err != nil {
-		log.Error(err)
-		return
+	if err := wr.Write("CLI ready", tools.INFO); err != nil {
+		return err
 	}
 
 	scanner := getScan()
 	for {
-		fmt.Println(loadcfg.ConfigYaml.Setting.MessageAI)
-		fmt.Print("Request: ")
-
+		fmt.Fprintln(os.Stderr, settings.MessageAI)
+		fmt.Fprint(os.Stderr, "Request: ")
 		if !scanner.Scan() {
-			break
+			if err := scanner.Err(); err != nil {
+				return fmt.Errorf("stdin: %w", err)
+			}
+			return nil
 		}
-
 		query := strings.TrimSpace(scanner.Text())
-		if query == "/exit" || query == "/quit" {
-			return
-		}
-
-		if query == "" {
-			if err := wr.Write("You request is nil", tools.INFO); err != nil {
-				log.Error(err)
-				return
-			}
+		switch query {
+		case "/exit", "/quit":
+			return nil
+		case "":
 			continue
 		}
 
-		fmt.Println("send user request")
-		out, err := r.Ask(query, loadcfg.ConfigYaml.Setting.BIO)
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+		answer, err := r.Ask(ctx, query, settings.BIO)
+		stop()
 		if err != nil {
-			if err := wr.Write(err.Error(), tools.ERROR); err != nil {
-				log.Error(err)
-				return
+			if logErr := wr.Write(err.Error(), tools.ERROR); logErr != nil {
+				return fmt.Errorf("%w (writing log: %v)", err, logErr)
 			}
 			continue
 		}
-		if out.Stream {
-			if err := wr.Write("\n"+out.Content, tools.INFO); err != nil {
-				log.Error(err)
-				return
+		if !cfg.ConfigYaml.AI.Stream {
+			if _, err := fmt.Fprintln(os.Stdout, answer); err != nil {
+				return err
+			}
+			if err := wr.Append(answer, tools.INFO); err != nil {
+				return err
 			}
 		}
-	}
-
-	if err := scanner.Err(); err != nil {
-		log.Error(err)
 	}
 }
 

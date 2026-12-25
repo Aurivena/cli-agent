@@ -3,9 +3,10 @@ package bootstrap
 import (
 	"cli-agent/internal/tools"
 	"errors"
+	"fmt"
 	"os"
+	"strings"
 
-	"charm.land/log/v2"
 	"github.com/joho/godotenv"
 )
 
@@ -17,28 +18,23 @@ const (
 	pathEnv = ".env"
 )
 
-func Loadenv() (*Env, error) {
-	if apiKey := os.Getenv("API_KEY"); apiKey != "" {
-		return &Env{ApiKey: apiKey}, nil
+func Loadenv(required bool) (*Env, error) {
+	key := strings.TrimSpace(os.Getenv("API_KEY"))
+	if key == "" {
+		path, err := tools.FindeFile(pathEnv)
+		switch {
+		case err == nil:
+			values, err := godotenv.Read(path)
+			if err != nil {
+				return nil, fmt.Errorf("parse %s: %w", path, err)
+			}
+			key = strings.TrimSpace(values["API_KEY"])
+		case !errors.Is(err, os.ErrNotExist):
+			return nil, err
+		}
 	}
-
-	path, err := tools.FindeFile(pathEnv)
-	if err != nil {
-		return nil, err
+	if required && key == "" {
+		return nil, errors.New("API_KEY is required for a remote endpoint")
 	}
-
-	if err := godotenv.Load(path); err != nil {
-		return nil, err
-	}
-
-	out := &Env{
-		ApiKey: os.Getenv("API_KEY"),
-	}
-
-	if out.ApiKey == "" {
-		log.Error("ENV is nil")
-		return nil, errors.New("ENV is nil")
-	}
-
-	return out, nil
+	return &Env{ApiKey: key}, nil
 }

@@ -19,7 +19,7 @@ func NewHistory(maxLenMessagesInHistory int) *History {
 	}
 }
 
-func (h *History) Append(assistant, user models.Message) {
+func (h *History) Append(user, assistant models.Message) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
